@@ -1,0 +1,36 @@
+version: "3.9"
+
+x-envs:
+  postgres_env: &postgres_env
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB:-postgres_db}
+
+  backend_env: &backend_env
+    APP_TITLE: ${APP_TITLE:-MyApp}
+    APP_SECRET: ${APP_SECRET}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      <<: *postgres_env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      <<: *backend_env
+    entrypoint: ["./start.sh"]
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    depends_on:
+      - db
+
+volumes:
+  pgdata:

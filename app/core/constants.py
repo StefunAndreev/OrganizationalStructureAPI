@@ -1,0 +1,18 @@
+MIN_LENGTH = 1
+
+# Модель Department
+NAME_MAX_LENGTH = 200
+
+# Модель Employee
+FULL_NAME_MAX_LENGTH = 200
+POSITION_MAX_LENGTH = 200
+
+# Глубина просмотра вложенности подразделений
+DEPTH_MIN_LENGTH = 1
+DEPTH_MAX_LENGTH = 5
+
+# logger
+COUNT_FILES = 5
+VALUE_MEMORIE_FILE_MB = 5
+BYTES_IN_MB = 1024**2
+MAX_BYTES = VALUE_MEMORIE_FILE_MB * BYTES_IN_MB
