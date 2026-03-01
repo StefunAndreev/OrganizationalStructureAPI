@@ -1,5 +1,4 @@
 import functools
-import inspect
 from typing import Any, Callable
 
 from app.core import logger
@@ -8,7 +7,6 @@ from app.core import logger
 def _extract_params(kwargs: dict[str, Any]) -> dict[str, Any]:
     """Обрабатывает параметры, исключая чувствительные и ненужные ключи."""
     exclude_keys = {
-        'current_user',
         'session',
         'credentials',
     }
@@ -46,42 +44,23 @@ def _log_error(action: str, error: Exception) -> None:
 
 def log_action(
     action: str,
-    skip_logging: bool = False,
-    only_errors: bool = False,
 ) -> Callable:
-    """Декоратор для логирования процессов без информации о пользователе."""
+    """Декоратор для логирования процессов."""
 
     def wrapper(func: Callable) -> Callable:
-        is_async = inspect.iscoroutinefunction(func)
 
         @functools.wraps(func)
         async def async_inner(*args: Any, **kwargs: Any) -> Any:
             params = _extract_params(kwargs)
-            if not skip_logging and not only_errors:
-                _log_start(action, params)
+            _log_start(action, params)
             try:
                 result = await func(*args, **kwargs)
-                if not only_errors:
-                    _log_success(action)
+                _log_success(action)
                 return result
             except Exception as e:
                 _log_error(action, e)
                 raise
 
-        @functools.wraps(func)
-        def sync_inner(*args: Any, **kwargs: Any) -> Any:
-            params = _extract_params(kwargs)
-            if not skip_logging and not only_errors:
-                _log_start(action, params)
-            try:
-                result = func(*args, **kwargs)
-                if not only_errors:
-                    _log_success(action)
-                return result
-            except Exception as e:
-                _log_error(action, e)
-                raise
-
-        return async_inner if is_async else sync_inner
+        return async_inner
 
     return wrapper
