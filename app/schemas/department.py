@@ -1,6 +1,6 @@
 from typing import List
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from app.core.constants import MIN_LENGTH, NAME_MAX_LENGTH
 from app.schemas.employee import EmployeeInfo
@@ -54,6 +54,17 @@ class DepartmentInfo(DepartmentShortInfo):
         default_factory=list,
         description="Список сотрудников отдела"
     )
+    children: List["DepartmentInfo"] = Field(
+        default_factory=list,
+        description="Дети подразделений"
+    )
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DepartmentInfoWithoutEmployees(DepartmentShortInfo):
+    """Схема для представления подразделений без сотрудников."""
+
     children: List["DepartmentInfo"] = Field(
         default_factory=list,
         description="Дети подразделений"

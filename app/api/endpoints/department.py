@@ -1,12 +1,14 @@
+from http import HTTPStatus
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import DEPTH_MAX_LENGTH, DEPTH_MIN_LENGTH
 from app.core.db import get_async_session
 from app.crud import department_crud
-from app.schemas import (DepartmentCreate, DepartmentInfo, DepartmentShortInfo,
+from app.schemas import (DepartmentCreate, DepartmentInfo,
+                         DepartmentInfoWithoutEmployees, DepartmentShortInfo,
                          DepartmentUpdate)
 from app.services import log_action, reassign_department
 from app.validators import (check_circular_reference, check_department_exists,
@@ -20,7 +22,7 @@ router = APIRouter()
     "/",
     response_model=DepartmentShortInfo,
     summary="Создание подразделения",
-    status_code=status.HTTP_201_CREATED,
+    status_code=HTTPStatus.CREATED,
 )
 @log_action("Создание подразделения.")
 async def create_department(
@@ -40,7 +42,7 @@ async def create_department(
 
 @router.get(
     "/{dept_id}",
-    response_model=DepartmentInfo,
+    response_model=DepartmentInfo | DepartmentInfoWithoutEmployees,
     summary="Получение подразделения по ID",
 )
 @log_action("Получение подразделения по ID.")
@@ -61,7 +63,7 @@ async def get_department(
         description="Поле для сортировки сотрудников по full_name, created_at"
     ),
     session: AsyncSession = Depends(get_async_session),
-) -> DepartmentInfo:
+) -> DepartmentInfo | DepartmentInfoWithoutEmployees:
     """Получение подразделения по ID."""
     await check_department_exists(session, dept_id)
     dept = await department_crud.get_with_tree(
@@ -76,14 +78,17 @@ async def get_department(
         sort_by,
         session
     )
-    return DepartmentInfo(**tree)
+    if include_employees:
+        return DepartmentInfo(**tree)
+    else:
+        return DepartmentInfoWithoutEmployees(**tree)
 
 
 @router.patch(
     "/{dept_id}",
     response_model=DepartmentUpdate,
     summary="Обновление подразделения по ID",
-    status_code=status.HTTP_200_OK,
+    status_code=HTTPStatus.OK,
 )
 @log_action("Обновление подразделения по ID.")
 async def update_department(
@@ -114,7 +119,7 @@ async def update_department(
 @router.delete(
     "/{dept_id}",
     summary="Удаление подразделения по ID",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=HTTPStatus.NO_CONTENT,
 )
 @log_action("Удаление подразделения по ID.")
 async def remove_department(

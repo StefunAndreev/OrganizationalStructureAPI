@@ -12,7 +12,7 @@ async def check_employee_exists(
     employee_data: EmployeeCreate,
     session: AsyncSession,
 ) -> None:
-    """Проверка на существование сотрудника в подразделении."""
+    """Валидатор для проверки существования сотрудника в подразделении."""
     if await employee_crud.exists(
         department_id=department_id,
         full_name=employee_data.full_name,

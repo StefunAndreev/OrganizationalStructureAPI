@@ -19,7 +19,7 @@ class CRUDDepartment(CRUDBase[Department]):
         session: AsyncSession,
         depth: int = DEPTH_MIN_LENGTH,
     ) -> Department:
-        """Получает объект по его ID с загрузкой детей до указанной глубины."""
+        """Получает объект по ID с загрузкой детей до указанной глубины."""
         stmt = select(self.model).where(self.model.id == obj_id)
         stmt = stmt.options(selectinload(Department.parent))
         if depth > 0:
@@ -41,15 +41,6 @@ class CRUDDepartment(CRUDBase[Department]):
         session: AsyncSession,
     ) -> dict:
         """Рекурсивно строит дерево подразделений до заданной глубины."""
-        employees_orm = await employee_crud.get_employees(
-            dept.id,
-            include_employees,
-            sort_by,
-            session
-        )
-        employees = [
-            EmployeeInfo.model_validate(e).model_dump() for e in employees_orm
-        ]
         children = []
         if depth > 0:
             for child in dept.children:
@@ -61,19 +52,31 @@ class CRUDDepartment(CRUDBase[Department]):
                     session
                 )
                 children.append(child_tree)
-        return {
+        result = {
             "id": dept.id,
             "name": dept.name,
             "parent_id": dept.parent_id,
-            "employees": employees,
             "children": children,
         }
+        if include_employees:
+            employees_orm = await employee_crud.get_employees(
+                dept.id,
+                sort_by,
+                session
+            )
+            employees = [
+                EmployeeInfo.model_validate(e).model_dump(
+                ) for e in employees_orm
+            ]
+            result["employees"] = employees
+        return result
 
     async def delete_department(
             self,
             dept_id: int,
             session: AsyncSession
     ) -> None:
+        """Удаляет подразделение по ID без каскадного удаления."""
         stmt = delete(Department).where(Department.id == dept_id)
         await session.execute(stmt)
         await session.commit()

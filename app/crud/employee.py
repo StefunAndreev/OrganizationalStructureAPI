@@ -29,19 +29,16 @@ class CRUDEmployee(CRUDBase[Employee]):
     async def get_employees(
         self,
         obj_id: int,
-        include_employees: bool,
         sort_by: str,
         session: AsyncSession,
-        limit: int = 100,
     ) -> List[Employee]:
-        if not include_employees:
-            return []
+        """Получает сотрудников с сортировкой по имени или дате создания."""
         query = select(Employee).where(Employee.department_id == obj_id)
         if sort_by == "full_name":
             query = query.order_by(Employee.full_name)
         else:
             query = query.order_by(Employee.created_at)
-        result = await session.execute(query.limit(limit))
+        result = await session.execute(query)
         return result.scalars().all()
 
 

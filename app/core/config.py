@@ -27,12 +27,13 @@ class AppSettings(BaseSettings):
 
     title: str = "API организационной структуры"
     secret: str = secrets.token_urlsafe(32)
+    debug: bool = False
 
     model_config = BASE_CONFIG | {"env_prefix": "APP_"}
 
 
 class PostgresSettings(CommonSettings):
-    """Настройки базы данных postgres."""
+    """Настройки базы данных PostgreSQL."""
 
     user: str = "admin"
     password: str = "admin"
@@ -42,7 +43,10 @@ class PostgresSettings(CommonSettings):
 
     @computed_field
     def url(self) -> str:
-        """Возвращает url базы данных postgres."""
+        """Возвращает url базы данных (PostgreSQL или SQLite при отладке)."""
+        if settings.app.debug:
+            return "sqlite+aiosqlite:///./debug.db"
+
         return (
             f"postgresql+asyncpg://{self.user}:{self.password}"
             f"@{self.server}:{self.port}/{self.db}"

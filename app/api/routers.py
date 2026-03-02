@@ -12,6 +12,6 @@ main_router.include_router(
 
 main_router.include_router(
     employees_router,
-    prefix="/departments/{department_id}/employees",
+    prefix="/departments/{dept_id}/employees",
     tags=["Сотрудники"],
 )

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, status
+from http import HTTPStatus
+
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_async_session
@@ -14,7 +16,7 @@ router = APIRouter()
     "/",
     response_model=EmployeeInfo,
     summary="Создание сотрудника",
-    status_code=status.HTTP_201_CREATED,
+    status_code=HTTPStatus.CREATED,
 )
 @log_action("Создание сотрудника.")
 async def create_employee(

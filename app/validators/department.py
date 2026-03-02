@@ -12,7 +12,7 @@ async def check_department_exists(
     dept_id: int | None = None,
     parent_id: int | None = None,
 ) -> None:
-    """Проверка на существование подразделения."""
+    """Валидатор для проверки существования подразделения."""
     if dept_id is not None and not await department_crud.exists(
         id=dept_id,
         session=session
@@ -36,7 +36,7 @@ async def check_unique_department(
     name: str,
     parent_id: int,
 ) -> None:
-    """Проверка уникальности подразделения в пределах одного родителя."""
+    """Валидатор уникальности подразделения в пределах одного родителя."""
     if await department_crud.exists(
         name=name,
         parent_id=parent_id,
@@ -44,7 +44,10 @@ async def check_unique_department(
     ):
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail="Такое подразделение уже существует.",
+            detail=(
+                "Такое подразделение в пределах одного"
+                "родителя уже существует."
+            ),
         )
 
 
@@ -54,7 +57,7 @@ async def check_circular_reference(
     session: AsyncSession,
 ) -> None:
     """
-    Проверка на предотвращение циклических ссылок в иерархии подразделений.
+    Валидатор для предотвращения циклических ссылок в иерархии подразделений.
     """
     if parent_id == dept_id:
         raise HTTPException(
@@ -68,8 +71,8 @@ async def check_circular_reference(
                 raise HTTPException(
                     status_code=HTTPStatus.CONFLICT,
                     detail=(
-                        "Обнаружена циклическая ссылка: подразделение входит "
-                        "в иерархию предполагаемого родителя."
+                        "Циклическая ссылка: подразделение не "
+                        "может быть потомком самого себя."
                     )
                 )
             if not ancestor.parent_id:
